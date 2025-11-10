@@ -95,11 +95,11 @@
                 </h2>
                 <div>
                     <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
-                    <input type="text" id="name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-2 border">
+                    <input type="text" id="name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-2 border" placeholder="e.g., Richard Elcamel">
                 </div>
                 <div>
-                    <label for="course-year" class="block text-sm font-medium text-gray-700">Course & Year (e.g., BSED English I)</label>
-                    <input type="text" id="course-year" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-2 border">
+                    <label for="course-year" class="block text-sm font-medium text-gray-700">Course & Year (e.g., BSED Eng I)</label>
+                    <input type="text" id="course-year" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-2 border" placeholder="e.g., BSED Eng I">
                 </div>
                 <button type="submit" class="w-full submit-btn text-white py-2 px-4 rounded-lg font-semibold shadow-md hover:shadow-lg transition">Start Exam</button>
             </form>
@@ -168,9 +168,9 @@
 
         // GOOGLE FORM CONFIGURATION (using the pre-filled URL structure)
         const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSe8MYkvBsMbVB20Nz73pJfZkEsvfBhiBdGf5Q8CMgOq-f4seQ/formResponse";
-        const FIELD_NAME = "entry.1041041527"; // Richard Y. Elcamel
-        const FIELD_COURSE_YEAR = "entry.1941184688"; // BSED English I
-        const FIELD_SCORE = "entry.916686826"; // 15/15
+        const FIELD_NAME = "entry.1041041527"; // Richard Elcamel
+        const FIELD_COURSE_YEAR = "entry.1941184688"; // BSED Eng I
+        const FIELD_SCORE = "entry.916686826"; // 10/10
 
         // Set Firestore logging to debug mode
         setLogLevel('Debug');
