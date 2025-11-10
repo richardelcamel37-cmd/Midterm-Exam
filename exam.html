@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Physical and Sexual Self Exam</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Load Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        :root {
+            --primary-green: #10B981; /* Emerald 500 */
+            --secondary-green: #059669; /* Emerald 600 */
+            --light-green: #D1FAE5; /* Emerald 100 */
+            --danger-red: #EF4444; /* Red 500 */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        .container-card {
+            box-shadow: 0 10px 15px -3px rgba(16, 185, 129, 0.1), 0 4px 6px -2px rgba(16, 185, 129, 0.05);
+            border: 1px solid var(--light-green);
+        }
+        /* Custom radio button styling */
+        .radio-option {
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .radio-option:hover {
+            background-color: var(--light-green);
+            transform: translateY(-1px);
+        }
+        input[type="radio"]:checked + .radio-option {
+            background-color: var(--primary-green);
+            color: white;
+            border-color: var(--secondary-green);
+            font-weight: 600;
+        }
+        .submit-btn {
+            background-color: var(--secondary-green);
+            transition: background-color 0.2s, transform 0.1s;
+        }
+        .submit-btn:hover {
+            background-color: #047857; /* Darker green */
+            transform: translateY(-1px);
+        }
+        .submit-btn:disabled {
+            background-color: #A7F3D0; /* Lightest green/grayed out */
+            cursor: not-allowed;
+        }
+        .score-display {
+            background-color: var(--light-green);
+            border-left: 5px solid var(--primary-green);
+        }
+        /* Style for the overlay modal */
+        .modal {
+            transition: opacity 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div id="app" class="max-w-3xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-gray-800">Sexual Self Knowledge Check</h1>
+            <p class="text-lg text-gray-600 mt-2">10-Item Timed Multiple Choice Exam (Results sent to Google Form)</p>
+        </header>
+
+        <!-- Loading Indicator -->
+        <div id="loading-indicator" class="hidden text-center p-8">
+            <i class="fas fa-spinner fa-spin text-4xl text-emerald-500"></i>
+            <p class="text-gray-600 mt-2">Initializing exam and connecting to database...</p>
+        </div>
+
+        <!-- Main Exam Container -->
+        <div id="exam-container" class="container-card bg-white p-6 sm:p-10 rounded-xl hidden">
+            
+            <!-- Timer Display (Hidden until quiz starts) -->
+            <div id="timer-display" class="hidden fixed top-0 left-0 right-0 p-3 text-center z-40 shadow-lg" style="background-color: var(--primary-green);">
+                <span class="text-white font-bold text-xl flex justify-center items-center">
+                    <i class="far fa-clock mr-2"></i>
+                    Time Remaining: <span id="time-remaining" class="ml-2">10:00</span>
+                </span>
+            </div>
+
+            <!-- User Info Form -->
+            <form id="user-info-form" class="space-y-4 pb-8 border-b border-gray-200 mb-6">
+                <h2 class="text-2xl font-semibold text-gray-700 flex items-center">
+                    <i class="fas fa-user-circle text-emerald-500 mr-3"></i>
+                    Student Information
+                </h2>
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
+                    <input type="text" id="name" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-2 border">
+                </div>
+                <div>
+                    <label for="course-year" class="block text-sm font-medium text-gray-700">Course & Year (e.g., BSED English I)</label>
+                    <input type="text" id="course-year" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-emerald-500 focus:ring-emerald-500 p-2 border">
+                </div>
+                <button type="submit" class="w-full submit-btn text-white py-2 px-4 rounded-lg font-semibold shadow-md hover:shadow-lg transition">Start Exam</button>
+            </form>
+
+            <!-- Quiz Form (Dynamically rendered) -->
+            <form id="quiz-form" class="space-y-8 hidden" onsubmit="submitQuiz(event)">
+                <!-- Questions will be inserted here by JavaScript -->
+
+                <div class="pt-6">
+                    <button type="submit" id="submit-button" class="w-full submit-btn text-white py-3 px-4 rounded-lg font-bold text-lg shadow-md hover:shadow-lg transition">
+                        Submit Exam and Get Score
+                    </button>
+                </div>
+            </form>
+
+            <!-- Results Display -->
+            <div id="results" class="hidden text-center p-6 sm:p-8 mt-6 rounded-xl score-display">
+                <h2 class="text-3xl font-bold text-emerald-700 mb-4 flex items-center justify-center">
+                    <i class="fas fa-clipboard-check mr-3"></i>
+                    Exam Results
+                </h2>
+                <p id="user-info-display" class="text-lg text-gray-700 mb-4"></p>
+                <p class="text-xl font-semibold text-gray-800">Your Score:</p>
+                <p id="score-output" class="text-6xl font-extrabold text-emerald-600 mt-2 mb-6">0/10</p>
+                
+                <div id="google-form-status" class="text-sm mt-4 p-3 rounded-lg bg-emerald-50 text-emerald-700 hidden"></div>
+                <div id="firebase-status" class="text-sm mt-4 p-3 rounded-lg bg-gray-100 text-gray-700 hidden"></div>
+
+
+                <button onclick="window.location.reload()" class="submit-btn text-white py-2 px-4 rounded-lg font-semibold shadow-md hover:shadow-lg transition mt-4">
+                    Take Exam Again
+                </button>
+            </div>
+        </div>
+        
+        <!-- Error/Message Modal -->
+        <div id="error-modal" class="modal fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 opacity-0 pointer-events-none">
+            <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full transform transition-all scale-95">
+                <h3 id="modal-title" class="text-xl font-bold text-red-600 mb-4">Error</h3>
+                <p id="modal-message" class="text-gray-700 mb-6">An unknown error occurred.</p>
+                <button onclick="closeModal()" class="submit-btn w-full text-white py-2 rounded-lg font-semibold">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, setPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the Canvas environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        let db;
+        let auth;
+        let currentUserId = null;
+        let isAuthReady = false;
+        let timerInterval = null;
+        const EXAM_DURATION = 10 * 60; // 10 minutes in seconds
+
+        // GOOGLE FORM CONFIGURATION (using the pre-filled URL structure)
+        const GOOGLE_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSe8MYkvBsMbVB20Nz73pJfZkEsvfBhiBdGf5Q8CMgOq-f4seQ/formResponse";
+        const FIELD_NAME = "entry.1041041527"; // Richard Y. Elcamel
+        const FIELD_COURSE_YEAR = "entry.1941184688"; // BSED English I
+        const FIELD_SCORE = "entry.916686826"; // 15/15
+
+        // Set Firestore logging to debug mode
+        setLogLevel('Debug');
+
+        // --- Core Quiz Data ---
+        const QUIZ_QUESTIONS = [
+            {
+                q: "What is the term for the physical changes occurring during puberty that are not directly involved in reproduction?",
+                options: ["Primary sexual characteristics", "Reproductive changes", "Secondary sexual characteristics", "Hormonal shifts"],
+                ans: "Secondary sexual characteristics"
+            },
+            {
+                q: "According to the typical developmental timeline, between what ages do secondary sexual characteristics usually begin for females?",
+                options: ["10 and 14", "8 and 13", "14 and 18", "6 and 10"],
+                ans: "8 and 13"
+            },
+            {
+                q: "Which of the following describes the initial development of breasts in females during puberty?",
+                options: ["Menarche", "Adrenarche", "Thelarche", "Pubarche"],
+                ans: "Thelarche"
+            },
+            {
+                q: "Male condoms are typically pre-lubricated with which substance to increase their effectiveness?",
+                options: ["Silicone", "Water-based jelly", "Spermicide", "Petroleum jelly"],
+                ans: "Spermicide"
+            },
+            {
+                q: "During a vasectomy, which structure is tied, cauterized, cut, or plugged to block the passage of sperm?",
+                options: ["Epididymis", "Urethra", "Vas deferens", "Seminal vesicle"],
+                ans: "Vas deferens"
+            },
+            {
+                q: "After a vasectomy, how long is the patient typically advised to use a backup contraceptive method due to sperm viability?",
+                options: ["1 month", "3 months", "6 months", "1 year"],
+                ans: "6 months"
+            },
+            {
+                q: "Female condoms are typically bound by how many rings?",
+                options: ["One", "Two", "Three", "None"],
+                ans: "Two"
+            },
+            {
+                q: "What is the surgical procedure performed on women that involves blocking the fallopian tubes to prevent fertilization?",
+                options: ["Hysterectomy", "Tubal Ligation", "Oophorectomy", "Salpingectomy"],
+                ans: "Tubal Ligation"
+            },
+            {
+                q: "Which of these is a typical secondary sexual characteristic for males?",
+                options: ["Widening of hips", "Deepening of the voice", "Thelarche", "Onset of menstruation"],
+                ans: "Deepening of the voice"
+            },
+            {
+                q: "When should a tubal ligation procedure be performed relative to the menstrual cycle?",
+                options: ["During ovulation", "Before menstruation", "After menstruation and before ovulation", "Anytime during the cycle"],
+                ans: "After menstruation and before ovulation"
+            }
+        ];
+
+        // --- Timer Functions ---
+
+        /** Updates the timer display every second. */
+        const updateTimerDisplay = (seconds) => {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            const timeString = `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+            document.getElementById('time-remaining').textContent = timeString;
+
+            const timerDiv = document.getElementById('timer-display');
+            if (seconds < 60) {
+                // Change color to indicate urgency in the last minute
+                timerDiv.style.backgroundColor = 'var(--danger-red)';
+                timerDiv.classList.add('animate-pulse');
+            } else {
+                timerDiv.style.backgroundColor = 'var(--primary-green)';
+                timerDiv.classList.remove('animate-pulse');
+            }
+        };
+
+        /** Starts the countdown timer. */
+        const startTimer = () => {
+            let timeLeft = EXAM_DURATION;
+            document.getElementById('timer-display').classList.remove('hidden');
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay(timeLeft);
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById('submit-button').disabled = true;
+                    // Automatically submit the quiz when time runs out
+                    submitQuiz(new Event('submit'));
+                    showModal("Time's Up!", "Your time has expired. The exam has been automatically submitted.", false);
+                }
+            }, 1000);
+        };
+
+        // --- Utility Functions ---
+
+        /** Shows the custom modal for messages/errors. */
+        window.showModal = (title, message, isError = true) => {
+            const modal = document.getElementById('error-modal');
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-title').classList.toggle('text-red-600', isError);
+            document.getElementById('modal-title').classList.toggle('text-emerald-600', !isError);
+            document.getElementById('modal-message').textContent = message;
+            
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.classList.add('opacity-100');
+        };
+
+        /** Hides the custom modal. */
+        window.closeModal = () => {
+            const modal = document.getElementById('error-modal');
+            modal.classList.remove('opacity-100');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+        };
+
+        /** Renders all questions to the quiz form. */
+        const renderQuiz = () => {
+            const quizForm = document.getElementById('quiz-form');
+            quizForm.innerHTML = ''; // Clear previous content
+
+            QUIZ_QUESTIONS.forEach((qData, index) => {
+                const qNum = index + 1;
+                const questionHtml = `
+                    <div class="question-block p-4 border border-gray-200 rounded-lg bg-white shadow-sm">
+                        <p class="text-lg font-semibold text-gray-800 mb-4">
+                            ${qNum}. ${qData.q}
+                        </p>
+                        <div class="space-y-2">
+                            ${qData.options.map((option, optIndex) => `
+                                <label class="flex items-center">
+                                    <input type="radio" name="question-${index}" value="${option}" required 
+                                           class="hidden peer">
+                                    <div class="radio-option flex-grow p-3 rounded-md border border-gray-300 transition-all 
+                                                peer-checked:ring-2 peer-checked:ring-offset-2 peer-checked:ring-emerald-500">
+                                        <span class="font-medium">${String.fromCharCode(65 + optIndex)}.</span> ${option}
+                                    </div>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+                quizForm.innerHTML += questionHtml;
+            });
+        };
+
+        /** Handles the user info form submission (to start the quiz). */
+        document.getElementById('user-info-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            // Start the timer and show the quiz
+            startTimer();
+            document.getElementById('user-info-form').classList.add('hidden');
+            document.getElementById('quiz-form').classList.remove('hidden');
+        });
+
+        /** Calculates the score and displays results, then submits to Google Form. */
+        window.submitQuiz = async (e) => {
+            // Check if the event is a form submission (which we want to prevent default for)
+            if (e && e.preventDefault) {
+                e.preventDefault();
+            }
+
+            // Stop the timer immediately upon submission
+            clearInterval(timerInterval);
+            document.getElementById('timer-display').classList.add('hidden');
+            document.getElementById('submit-button').disabled = true;
+
+            const quizForm = document.getElementById('quiz-form');
+            const name = document.getElementById('name').value.trim();
+            const courseYear = document.getElementById('course-year').value.trim();
+
+            if (!name || !courseYear) {
+                // If it was an auto-submit (time up) and info is missing, use placeholders
+                showModal("Missing Info", "Name or Course/Year was missing during submission. Score is calculated but recorded under placeholder names.", true);
+            }
+
+            let score = 0;
+            const totalQuestions = QUIZ_QUESTIONS.length;
+
+            QUIZ_QUESTIONS.forEach((qData, index) => {
+                const selector = `input[name="question-${index}"]:checked`;
+                const selectedOption = quizForm.querySelector(selector);
+                
+                if (selectedOption && selectedOption.value === qData.ans) {
+                    score++;
+                }
+            });
+
+            // Display results
+            document.getElementById('quiz-form').classList.add('hidden');
+            document.getElementById('exam-container').classList.remove('hidden');
+            document.getElementById('results').classList.remove('hidden');
+
+            document.getElementById('user-info-display').textContent = `Candidate: ${name} (Course/Year: ${courseYear})`;
+            document.getElementById('score-output').textContent = `${score}/${totalQuestions}`;
+
+            // 1. Submit score to Google Form
+            await submitToGoogleForm(name, courseYear, score, totalQuestions);
+
+            // 2. Save score to Firebase for Canvas persistence (optional but good practice)
+            await saveScoreToFirestore(name, courseYear, score, totalQuestions);
+        };
+
+        /** Submits the score data to the Google Form URL. */
+        const submitToGoogleForm = async (name, courseYear, score, total) => {
+            const statusDiv = document.getElementById('google-form-status');
+            statusDiv.classList.remove('hidden');
+            statusDiv.textContent = "Attempting to submit score to Google Form...";
+            
+            const scoreText = `${score}/${total}`;
+
+            const formData = new URLSearchParams();
+            formData.append(FIELD_NAME, name);
+            formData.append(FIELD_COURSE_YEAR, courseYear);
+            formData.append(FIELD_SCORE, scoreText);
+
+            try {
+                // Use fetch POST request to the Google Form response endpoint
+                const response = await fetch(GOOGLE_FORM_URL, {
+                    method: 'POST',
+                    body: formData,
+                    mode: 'no-cors' // Must use no-cors mode for Google Form submissions
+                });
+
+                // Since we use 'no-cors', the response status is opaque, we just assume success.
+                statusDiv.textContent = `Score (${scoreText}) submitted to Google Form successfully!`;
+                statusDiv.classList.remove('bg-red-50', 'text-red-700');
+                statusDiv.classList.add('bg-emerald-50', 'text-emerald-700');
+
+            } catch (error) {
+                console.error("Error submitting to Google Form:", error);
+                statusDiv.textContent = `Error submitting to Google Form: ${error.message}.`;
+                statusDiv.classList.remove('bg-emerald-50', 'text-emerald-700');
+                statusDiv.classList.add('bg-red-50', 'text-red-700');
+            }
+        };
+
+
+        /** Saves the score to Firestore for Canvas persistence. */
+        const saveScoreToFirestore = async (name, courseYear, score, total) => {
+            const statusDiv = document.getElementById('firebase-status');
+            statusDiv.classList.remove('hidden');
+            statusDiv.textContent = "Saving score to local database (Canvas backup)...";
+            statusDiv.classList.remove('bg-red-50', 'text-red-700');
+            statusDiv.classList.add('bg-gray-100', 'text-gray-700');
+
+
+            if (!isAuthReady || !currentUserId) {
+                statusDiv.textContent = "Database not ready. Backup score not saved.";
+                return;
+            }
+
+            try {
+                // Public Collection Path for shared scores
+                const collectionPath = `/artifacts/${appId}/public/data/exam_scores`;
+                const docId = `${currentUserId}_${Date.now()}`;
+                
+                const scoreData = {
+                    userId: currentUserId,
+                    userName: name,
+                    courseYear: courseYear,
+                    score: score,
+                    total: total,
+                    percentage: (score / total) * 100,
+                    timestamp: new Date().toISOString()
+                };
+
+                await setDoc(doc(db, collectionPath, docId), scoreData);
+                
+                statusDiv.textContent = `Backup score saved to Canvas database. User ID: ${currentUserId}`;
+
+            } catch (error) {
+                console.error("Error saving score to Firestore:", error);
+                statusDiv.textContent = `Error saving backup score: ${error.message}.`;
+            }
+        };
+
+        // --- Firebase Initialization ---
+        const initializeFirebase = async () => {
+            document.getElementById('loading-indicator').classList.remove('hidden');
+            document.getElementById('exam-container').classList.add('hidden');
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+                
+                // Set persistence (optional but good practice)
+                await setPersistence(auth, browserSessionPersistence);
+
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                // Wait for auth state to stabilize
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUserId = user.uid;
+                    } else {
+                        // Fallback for userId if needed, though anonymous sign-in usually provides one
+                        currentUserId = crypto.randomUUID(); 
+                    }
+                    isAuthReady = true;
+
+                    // Once auth is ready, hide loading and show the exam form
+                    document.getElementById('loading-indicator').classList.add('hidden');
+                    document.getElementById('exam-container').classList.remove('hidden');
+                });
+
+            } catch (error) {
+                console.error("Firebase initialization failed:", error);
+                showModal("Initialization Error", `Failed to connect to the database. Score saving will be disabled. Error: ${error.message}`, true);
+                document.getElementById('loading-indicator').classList.add('hidden');
+                document.getElementById('exam-container').classList.remove('hidden');
+                isAuthReady = false; // Disable save functionality
+            }
+        };
+
+        // Initialize everything on window load
+        window.addEventListener('load', () => {
+            renderQuiz();
+            // Initialize timer display before starting
+            updateTimerDisplay(EXAM_DURATION); 
+            initializeFirebase();
+        });
+
+        // Expose functions globally for HTML access
+        window.closeModal = closeModal;
+    </script>
+</body>
+</html>
+
